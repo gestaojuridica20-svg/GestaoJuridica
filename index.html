@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestão Jurídica</title>
+    <meta name="theme-color" content="#1a1a1a" />
+    <link rel="manifest" href="/manifest.json" />
+    <script>
+      // Version control to force cache clear on updates
+      const APP_VERSION = '2.0.1';
+      const storedVersion = localStorage.getItem('app_version');
+      if (storedVersion !== APP_VERSION) {
+        console.log('Version mismatch detected. Clearing caches...');
+        if ('caches' in window) {
+          caches.keys().then(names => {
+            for (let name of names) caches.delete(name);
+          });
+        }
+        localStorage.setItem('app_version', APP_VERSION);
+      }
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(registration => {
+            console.log('SW registered: ', registration);
+            // Check for updates
+            registration.onupdatefound = () => {
+              const installingWorker = registration.installing;
+              if (installingWorker) {
+                installingWorker.onstatechange = () => {
+                  if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    console.log('New version available. Reloading...');
+                    window.location.reload();
+                  }
+                };
+              }
+            };
+          }).catch(registrationError => {
+            console.log('SW registration failed: ', registrationError);
+          });
+        });
+      }
+
+      window.onerror = function(message, source, lineno, colno, error) {
+        console.error('Global Error:', message, source, lineno, colno, error);
+        var root = document.getElementById('root');
+        if (root) {
+          root.innerHTML = '<div style="padding: 40px; color: #b91c1c; font-family: system-ui, -apple-system, sans-serif; background: #fef2f2; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">' +
+            '<div style="background: white; padding: 32px; border-radius: 24px; shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); border: 1px solid #fee2e2; max-width: 500px;">' +
+            '<h1 style="margin-top: 0; font-size: 24px;">Erro de Carregamento</h1>' +
+            '<p style="color: #4b5563; margin-bottom: 24px;">Ocorreu um erro ao iniciar o sistema. Tente recarregar a página.</p>' +
+            '<div style="text-align: left; background: #f8fafc; padding: 16px; border-radius: 12px; font-family: monospace; font-size: 12px; overflow: auto; max-height: 200px; border: 1px solid #e2e8f0;">' +
+            '<strong>Mensagem:</strong> ' + message + '<br>' +
+            '<strong>Arquivo:</strong> ' + source + '<br>' +
+            '<strong>Linha:</strong> ' + lineno + ':' + colno +
+            '</div>' +
+            '<button onclick="window.location.reload()" style="margin-top: 24px; background: #4f46e5; color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: bold; cursor: pointer;">Recarregar Sistema</button>' +
+            '</div>' +
+            '</div>';
+        }
+      };
+      window.onunhandledrejection = function(event) {
+        console.error('Unhandled Rejection:', event.reason);
+        window.onerror(event.reason, 'Promise', 0, 0, event.reason);
+      };
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <div style="display: flex; align-items: center; justify-content: center; height: 100vh; font-family: sans-serif; color: #666; background: #f9fafb;">
+        <div style="text-align: center;">
+          <div style="width: 40px; height: 40px; border: 3px solid #e5e7eb; border-top-color: #4f46e5; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px;"></div>
+          <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+          <div id="loading-status">Carregando Gestão Jurídica...</div>
+          <div id="debug-info" style="font-size: 10px; color: #999; margin-top: 10px;">
+            Iniciando módulos...
+          </div>
+          <div id="fix-button" style="display: none; margin-top: 20px;">
+            <button onclick="clearAndReload()" style="background: #f3f4f6; border: 1px solid #d1d5db; padding: 8px 16px; border-radius: 8px; font-size: 12px; cursor: pointer; color: #374151;">
+              Limpar Cache e Forçar Recarregamento
+            </button>
+          </div>
+          <script>
+            function clearAndReload() {
+              if ('caches' in window) {
+                caches.keys().then(names => {
+                  for (let name of names) caches.delete(name);
+                }).then(() => {
+                  localStorage.clear();
+                  sessionStorage.clear();
+                  window.location.reload(true);
+                });
+              } else {
+                localStorage.clear();
+                window.location.reload(true);
+              }
+            }
+
+            setTimeout(() => {
+              const debug = document.getElementById('debug-info');
+              const fixBtn = document.getElementById('fix-button');
+              if (!window.appLoaded) {
+                if (debug) debug.innerHTML = 'O sistema está demorando mais que o esperado...';
+                if (fixBtn) fixBtn.style.display = 'block';
+              }
+            }, 5000);
+          </script>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
